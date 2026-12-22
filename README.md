@@ -8,6 +8,12 @@ llama-studio was originally created by [m94301](https://github.com/m94301), but 
 
 Rather than lose a useful tool, it was forked and is now maintained at [jasonsford/llama-studio](https://github.com/jasonsford/llama-studio). The pending upstream PR work has been merged into this fork's `main`, the project is versioned and released independently starting with 0.5.0, and new features are actively being added. All credit for the original project belongs to its author. See [Provenance & License](#provenance--license) at the bottom of this page for more information.
 
+# What's new in version 0.6.0
+- **`--override-tensor`-aware VRAM budgeting.** llama.cpp can keep tensors matching `-ot`/`--override-tensor` (and `-otd` for draft models) out of GPU memory via `CPU`/`SSD` buffers. The scanner now measures those tensors' exact GGUF sizes — type geometry verified byte-exact against real model shards — and subtracts them from the GPU-side weight need:
+  - Fit checks (load gate, GPU pickers, save check) use GPU-side weights only. Qwen4-35B-A3B's 10.7 GiB `per_layer_token_embd` lookup table no longer blocks a load that would actually run.
+  - The config modal shows an **"Off GPU"** figure with the active patterns, and warns about unmatched patterns, unreadable shards, or tensor types too new to size — unprovable tensors are conservatively never subtracted.
+  - `/api/calculate-vram` takes `offloaded_gb`; the modal's VRAM preview reflects it.
+
 # What's new in version 0.5.0
 This is the first release maintained by the fork. It is independently versioned and MIT-licensed (see [Provenance & License](#provenance--license)).
 
