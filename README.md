@@ -1,17 +1,28 @@
 # llama-studio
 WebUI for managing llama-server sessions
 
+> **This is a community-maintained fork.** llama-studio was originally created by
+> [m94301](https://github.com/m94301). The upstream project has seen no activity since
+> November 2026 and its pull requests are no longer being reviewed, so this fork
+> ([jasonsford/llama-studio](https://github.com/jasonsford/llama-studio)) continues
+> development independently. All credit for the original project belongs to its author.
+> The upstream repository does not currently include a license file; the fork's
+> maintainer has reached out to the original author about adding one. In the meantime,
+> this fork is distributed under the [MIT License](LICENSE).
+
 This tool allows you to launch various llm models onto various llama-server sessions, fiddle with and save custom configurations, and launch llama-server sessions to various GPU up the the VRAM limit.  It is intended for the use case where you want fixed models on fixed ports for interaction with other toolsets, but can be used to play around as well.
 
 Currently tested only on NVIDIA devices.  Consider this a MVP (Minimum Viable Product) release
 
-# What's new in 0.2.0
-- **Model configs converted to executable shell scripts. No more JSON for models** Each model lives at `config/models/<name>.sh`. Self-contained, portable, runnable directly from the CLI. Existing JSON configs are migrated automatically on first start (originals kept as `.json.old`).
-- **Paste-in support.** The config modal has an Edit textarea: paste an Unsloth-style snippet and it parses straight into the form.
-- **Multi-GPU model splitting.** Add `--tensor-split a,b,…` to a model's args and the GPU picker switches to multi-slot mode. Per-GPU VRAM share is honored on availability checks.
-- **Auto-load on startup.** "Store this state to autoload" snapshots the currently-loaded set into `app.json`; toggle "Load on startup" and they come back on next launch. Runs in the background so the WebUI is responsive while models load.
-- **Save-while-loaded warning.** Editing a loaded model's config prompts to unload or keep the prior load.
-- **VRAM calculator fix.** Cross-model contamination bug squashed (every modal now reads fresh values).
+# What's new in 0.5.0 (fork release)
+- **Fork takeover.** Development continues at [jasonsford/llama-studio](https://github.com/jasonsford/llama-studio) after upstream went unmaintained; the fork is now MIT-licensed and versioned independently.
+- **Dynamic multi-GPU tensor split generator.** The config modal can compute proportional `--tensor-split` weights automatically from live NVML-reported free (or total) VRAM across any user-selected combination of GPUs, with configurable memory headroom (default 768 MB). Weights follow `CUDA_VISIBLE_DEVICES` order and update the launch args live. New endpoint: `POST /api/calculate-tensor-split` (`backend/tensor_allocator.py`).
+- **Batch & context sizing advisor.** Real-time validation of `--batch-size` / `--ubatch-size` against the target context length (`-c`), warning about configurations that risk CUDA scratch-buffer OOM on large (≥64k) contexts and recommending sensible values (including `--flash-attn`). New endpoint: `POST /api/validate-batch-advisor`.
+- **Multi-GPU Allocation & Batch Advisor panel** in the llama.cpp config modal: per-GPU checkboxes, one-click "Auto-Calculate Split", and an "Apply Recommended Parameters" action for the advisor.
+
+# Previous releases (upstream, before the fork)
+- **0.4.0** — vLLM engine support (structured config modal, per-binary flag manifests, KV cache dtype, VRAM calibration), built-in chat page for any OpenAI-compatible server, model servers kept alive across Llama Studio restarts, WebSocket resync, many robustness fixes.
+- **0.2.x** — model configs as executable shell scripts (`config/models/<name>.sh`), paste-in snippet parsing, multi-GPU model splitting, auto-load on startup, save-while-loaded warning.
 
 # Gallery
 ## Main Page
@@ -50,7 +61,7 @@ Uses the real arg list parsed from **llama-server --help** to make a clickable, 
 
 # Quickstart
 ## 1. Clone the repository
-git clone https://github.com/m94301/llama-studio.git
+git clone https://github.com/jasonsford/llama-studio.git
 
 cd llama-studio
 
