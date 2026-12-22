@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import socket
 import sys
 from pathlib import Path
 
@@ -178,6 +179,16 @@ def test_stream_connect_error():
 ])
 def test_resolve_accepts_local_and_private(typed, base, label):
     assert asyncio.run(resolve_endpoint(typed)) == (base, label)
+
+
+def test_resolve_prefers_ipv4_when_resolver_returns_v6_first(monkeypatch):
+    # glibc on many Linux boxes resolves "localhost" to ::1 first; the proxy
+    # must still target the IPv4 loopback that local model servers bind.
+    v6 = (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1", 8302, 0, 0))
+    v4 = (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 8302))
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: [v6, v4])
+    assert asyncio.run(resolve_endpoint("localhost:8302")) == (
+        "http://127.0.0.1:8302", "localhost:8302")
 
 
 @pytest.mark.parametrize("typed", [

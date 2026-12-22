@@ -213,6 +213,11 @@ async def resolve_endpoint(text: str) -> Tuple[str, str]:
     if not allowed or len(allowed) != len(ips):
         raise EndpointError(f"{host} isn't a local or private-network address; "
                             "the chat page only connects to servers on your LAN")
+    # Prefer IPv4 when a host resolves to both families: getaddrinfo's
+    # ordering varies by machine (IPv6-first on many Linux boxes), while local
+    # model servers bind 127.0.0.1/0.0.0.0 by default — an IPv6-first pick
+    # would send the proxy to an address nothing listens on.
+    allowed.sort(key=lambda ip: ip.version)
     ip = allowed[0]
     ip_str = f"[{ip}]" if ip.version == 6 else str(ip)
     label_host = f"[{host}]" if ":" in host else host
