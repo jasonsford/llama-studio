@@ -23,6 +23,9 @@ from tensor_allocator import compute_tensor_split, validate_batch_parameters
 
 # Update on each release. Surfaced in the page <title> and header.
 APP_VERSION = "0.5.0"
+# Fork identifier, shown next to the version in the UI. If the project is ever
+# renamed, this is the one string to change; the GitHub repo name is separate.
+APP_EDITION = "jasonsford fork"
 
 from fastapi import FastAPI, BackgroundTasks, Form, Request, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
@@ -324,6 +327,7 @@ async def index():
         config_incomplete=config_incomplete,
         config_error=error_msg,
         app_version=APP_VERSION,
+        app_edition=APP_EDITION,
         store_button_html=_render_store_button(),
         auto_load_on_startup=config_manager.app_config.auto_load_on_startup,
         keep_sessions_on_shutdown=config_manager.app_config.keep_sessions_on_shutdown,
