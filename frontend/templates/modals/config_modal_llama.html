@@ -121,7 +121,15 @@
                     <div class="text-xs text-gray-400 mb-4 flex gap-4">
                         <div><span class="text-gray-500">File Size:</span> <span class="text-white font-bold">{{ size_gb|round(2) ~ ' GB' if size_gb else '—' }}</span></div>
                         <div><span class="text-gray-500">Layers:</span> <span class="text-white font-bold">{{ block_count or '—' }}</span></div>
+                        {% if offloaded_gb %}
+                        <div title="Kept off the GPU by --override-tensor: {{ offload_specs | map('join', '=') | join(', ') }}">
+                            <span class="text-gray-500">Off GPU:</span> <span class="text-emerald-400 font-bold">{{ offloaded_gb|round(2) ~ ' GB' }}</span>
+                        </div>
+                        {% endif %}
                     </div>
+                    {% for w in offload_warnings %}
+                    <div class="text-xs text-amber-400 mb-2">⚠ {{ w }}</div>
+                    {% endfor %}
 
                     <!-- VRAM estimate bar -->
                     <div class="bg-gray-900 border border-gray-700 rounded p-3 text-sm">
@@ -794,7 +802,8 @@ document.getElementById('ctx-slider')?.addEventListener('input', runBatchAdvisor
 window.VRAM_CONFIG = {
     kv_cache_multiplier: {{ kv_cache_multiplier or 0 }},
     block_count: {{ block_count or 0 }},
-    size_gb: {{ size_gb or 0 }}
+    size_gb: {{ size_gb or 0 }},
+    offloaded_gb: {{ offloaded_gb or 0 }}
 };
 
 async function updateVramEstimate() {
@@ -821,6 +830,7 @@ async function updateVramEstimate() {
                 block_count: blockCount,
                 kv_cache_multiplier: kvMultiplier,
                 size_gb: sizeGb,
+                offloaded_gb: VRAM_CONFIG.offloaded_gb,
                 ctx_size: ctx,
                 cache_type_k: kvK,
                 cache_type_v: kvV

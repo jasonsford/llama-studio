@@ -42,6 +42,7 @@ from launch_script import (
     extract_assignments,
     DEFAULT_HEALTH_TIMEOUT,
 )
+import tensor_budget
 
 logger = logging.getLogger(__name__)
 
@@ -183,6 +184,13 @@ class ModelConfig:
         self.config_error: Optional[str] = None  # reason for unconfigured, surfaced in UI
         # vLLM models have no GGUF; trained context comes from config.json.
         self.vllm_max_context: Optional[int] = None
+        # -ot/--override-tensor offload accounting (llama.cpp only): GB of the
+        # weight files that override-tensor patterns keep OFF the GPU, measured
+        # from GGUF tensor geometry (see tensor_budget). Feeds gpu_weight_gb so
+        # the fit checks see what a load actually needs in VRAM.
+        self.offloaded_gb: float = 0.0
+        self.offload_specs: List[Tuple[str, str]] = []
+        self.offload_warnings: List[str] = []
 
     # ---- proxies to parsed script ----
 
@@ -363,9 +371,14 @@ class ModelConfig:
         return bool(cvd) and (self.is_flexible_split or self.gpu_count == len(cvd))
 
     @property
+    def gpu_weight_gb(self) -> float:
+        """Weight GB that must live on the GPU: file size minus -ot offloads."""
+        return max(0.0, (self.size_gb or 0.0) - self.offloaded_gb)
+
+    @property
     def total_need_gb(self) -> float:
-        """llama.cpp VRAM need in total: weights + KV when known, else the file size."""
-        return self.total_vram or self.size_gb or 0.0
+        """llama.cpp VRAM need in total: GPU-side weights + KV when known."""
+        return self.total_vram or self.gpu_weight_gb or 0.0
 
     def need_per_gpu(self, gpu_caps: List[float]) -> List[float]:
         """VRAM (GB) this model needs on each GPU it would run on.
@@ -723,19 +736,48 @@ class ConfigManager:
         if mc.model_path and Path(mc.model_path).exists():
             mc.size_gb = round(sum(self._get_gguf_size_gb(p) for p in mc.weight_files if p.exists()), 1)
             args = mc.launch_args
+            self._compute_offload_budget(mc, args)
             if mc.size_gb and mc.block_count and mc.kv_cache_multiplier and args:
                 ctx = _int_arg(args, "--ctx-size")
                 kv = llama_kv_gb(
                     mc.block_count, 4096 if ctx is None else ctx, mc.kv_cache_multiplier,
                     args.get("--cache-type-k"), args.get("--cache-type-v"),
                 )
-                mc.total_vram = round(mc.size_gb + kv, 2)
+                mc.total_vram = round(mc.gpu_weight_gb + kv, 2)
 
         # Configured check
         ok, reason = parsed.is_configured()
         mc.is_configured = ok
         mc.config_error = reason
         return mc
+
+    def _compute_offload_budget(self, mc: "ModelConfig", args: Dict[str, Any]) -> None:
+        """Measure what -ot/--override-tensor moves off the GPU (llama.cpp).
+
+        Runs only when the script actually carries an override-tensor flag, so
+        models without one pay nothing. Flag keys keep the script's own
+        spelling (-ot is not in FLAG_ALIASES), so both forms are checked.
+        """
+        if mc.engine != "llamacpp":
+            return
+        parsed = mc.parsed
+        ot = args.get("--override-tensor") or args.get("-ot")
+        otd = (args.get("--override-tensor-draft") or args.get("-otd")
+               or args.get("--spec-draft-override-tensor"))
+        if not ot and not otd:
+            return
+        main_specs, warnings = tensor_budget.parse_override_specs(ot)
+        draft_specs, draft_warnings = tensor_budget.parse_override_specs(otd)
+        draft_path = parsed.get("--model-draft")
+        main_files = [Path(p) for p in (mc.model_path, parsed.get("--mmproj")) if p]
+        draft_files = [Path(draft_path)] if draft_path else []
+        budget = tensor_budget.offload_budget(main_files, draft_files, main_specs, draft_specs)
+        mc.offloaded_gb = budget.offloaded_gb
+        mc.offload_specs = budget.applied_specs
+        mc.offload_warnings = warnings + draft_warnings + budget.warnings
+        if mc.offloaded_gb:
+            applied = ", ".join(f"{p}={b}" for p, b in budget.applied_specs)
+            logger.info(f"   [offload] {mc.name}: {mc.offloaded_gb} GB kept off GPU ({applied})")
 
     def calibrate_load_profile(self, model_name: str, peak_per_gpu_gb: Optional[float] = None) -> None:
         """Record what a successful load actually cost, for the next prediction.

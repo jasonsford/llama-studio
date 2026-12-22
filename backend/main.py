@@ -818,6 +818,9 @@ async def config_modal(model: str):
             max_context=model_config.max_context,
             kv_cache_multiplier=model_config.kv_cache_multiplier,
             size_gb=model_config.size_gb,
+            offloaded_gb=model_config.offloaded_gb,
+            offload_specs=model_config.offload_specs,
+            offload_warnings=model_config.offload_warnings,
             current_ctx=current_ctx,
             current_ctk=current_ctk,
             current_ctv=current_ctv,
@@ -1505,17 +1508,24 @@ async def calculate_vram(
     block_count: int = Form(...),
     kv_cache_multiplier: int = Form(...),
     size_gb: float = Form(...),
+    offloaded_gb: float = Form(0.0),
     ctx_size: int = Form(4096),
     cache_type_k: str = Form("f16"),
     cache_type_v: str = Form("f16")
 ):
-    """Calculate total VRAM needed for a model."""
+    """Calculate total VRAM needed for a model.
+
+    offloaded_gb is the --override-tensor share that stays off the GPU: it
+    comes out of the weights, not the KV cache.
+    """
     try:
         kv_cache_gb = llama_kv_gb(block_count, ctx_size, kv_cache_multiplier, cache_type_k, cache_type_v)
+        weights_gb = max(0.0, size_gb - offloaded_gb)
         return {
-            "total": round(size_gb + kv_cache_gb, 2),
-            "weights": round(size_gb, 2),
+            "total": round(weights_gb + kv_cache_gb, 2),
+            "weights": round(weights_gb, 2),
             "kv_cache": round(kv_cache_gb, 2),
+            "offloaded_gb": round(offloaded_gb, 2),
         }
     except Exception as e:
         logger.error(f"Error calculating VRAM: {e}")
