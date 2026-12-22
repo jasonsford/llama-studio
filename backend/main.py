@@ -11,7 +11,6 @@ import os
 import sys
 import argparse
 import socket
-from backend.tensor_allocator import compute_tensor_split, validate_batch_parameters
 from pydantic import BaseModel
 from typing import List, Optional
 
@@ -19,6 +18,8 @@ import httpx
 
 # Add backend directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
+
+from tensor_allocator import compute_tensor_split, validate_batch_parameters
 
 # Update on each release. Surfaced in the page <title> and header.
 APP_VERSION = "0.5.0"
