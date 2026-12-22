@@ -1,28 +1,28 @@
 # llama-studio
 WebUI for managing llama-server sessions
 
-> **This is a community-maintained fork.** llama-studio was originally created by
-> [m94301](https://github.com/m94301). The upstream project has seen no activity since
-> November 2026 and its pull requests are no longer being reviewed, so this fork
-> ([jasonsford/llama-studio](https://github.com/jasonsford/llama-studio)) continues
-> development independently. All credit for the original project belongs to its author.
-> The upstream repository does not currently include a license file; the fork's
-> maintainer has reached out to the original author about adding one. In the meantime,
-> this fork is distributed under the [MIT License](LICENSE).
-
 This tool allows you to launch various llm models onto various llama-server sessions, fiddle with and save custom configurations, and launch llama-server sessions to various GPU up the the VRAM limit.  It is intended for the use case where you want fixed models on fixed ports for interaction with other toolsets, but can be used to play around as well.
 
 Currently tested only on NVIDIA devices.  Consider this a MVP (Minimum Viable Product) release
 
-# What's new in 0.5.0 (fork release)
-- **Fork takeover.** Development continues at [jasonsford/llama-studio](https://github.com/jasonsford/llama-studio) after upstream went unmaintained; the fork is now MIT-licensed and versioned independently.
+# Why this fork exists
+llama-studio was originally created by [m94301](https://github.com/m94301/llama-studio), but the
+upstream project appears to be abandoned: there has been no activity since November 2026, and open
+pull requests — including [#3](https://github.com/m94301/llama-studio/pull/3), which added the
+multi-GPU tensor-split tooling described below — are no longer being reviewed.
+
+Rather than lose a useful tool, it was forked and is now maintained at
+[jasonsford/llama-studio](https://github.com/jasonsford/llama-studio). The pending upstream PR
+work has been merged into this fork's `main`, the project is versioned and released
+independently starting with 0.5.0, and new features are actively being added. All credit for the
+original project belongs to its author — see [Provenance & License](#provenance--license) at the
+bottom of this page.
+
+# What's new in version 0.5.0
+- **Fork release.** First release maintained by the fork: independently versioned and MIT-licensed (see [Provenance & License](#provenance--license)).
 - **Dynamic multi-GPU tensor split generator.** The config modal can compute proportional `--tensor-split` weights automatically from live NVML-reported free (or total) VRAM across any user-selected combination of GPUs, with configurable memory headroom (default 768 MB). Weights follow `CUDA_VISIBLE_DEVICES` order and update the launch args live. New endpoint: `POST /api/calculate-tensor-split` (`backend/tensor_allocator.py`).
 - **Batch & context sizing advisor.** Real-time validation of `--batch-size` / `--ubatch-size` against the target context length (`-c`), warning about configurations that risk CUDA scratch-buffer OOM on large (≥64k) contexts and recommending sensible values (including `--flash-attn`). New endpoint: `POST /api/validate-batch-advisor`.
 - **Multi-GPU Allocation & Batch Advisor panel** in the llama.cpp config modal: per-GPU checkboxes, one-click "Auto-Calculate Split", and an "Apply Recommended Parameters" action for the advisor.
-
-# Previous releases (upstream, before the fork)
-- **0.4.0** — vLLM engine support (structured config modal, per-binary flag manifests, KV cache dtype, VRAM calibration), built-in chat page for any OpenAI-compatible server, model servers kept alive across Llama Studio restarts, WebSocket resync, many robustness fixes.
-- **0.2.x** — model configs as executable shell scripts (`config/models/<name>.sh`), paste-in snippet parsing, multi-GPU model splitting, auto-load on startup, save-while-loaded warning.
 
 # Gallery
 ## Main Page
@@ -86,3 +86,14 @@ You can see it in requirements.txt, but just to note it here.  Tried to keep it 
 - python-multipart==0.0.9
 - jinja2>=3.1.0
 - gguf_parser>=0.0.6
+
+# Provenance & License
+llama-studio was created by [m94301](https://github.com/m94301/llama-studio); this repository is a
+community-maintained fork of it. All credit for the original design and implementation belongs to
+the original author.
+
+The upstream repository does not currently include a license file, which leaves the default
+"all rights reserved" copyright terms in place. The fork's maintainer has reached out to the
+original author about adding an open-source license upstream. Until then, this fork — covering the
+maintainer's contributions and derivative work — is distributed under the
+[MIT License](LICENSE).
