@@ -4,15 +4,16 @@ Llama Studio is a Web UI for managing llama-server and vLLM inference sessions.
 It launches models onto llama-server (and vLLM) sessions across multiple GPUs and saves each model configuration as a portable, executable shell script.
 
 # Why this fork exists
-llama-studio was originally created by [m94301](https://github.com/m94301), but the upstream project appears to be abandoned. There has been no activity since November 2026, and open pull requests — including [#3](https://github.com/m94301/llama-studio/pull/3), which added the multi-GPU tensor-split tooling described below, have not been reviewed or responded to.
+llama-studio was originally created by [m94301](https://github.com/m94301), but the upstream project appears to be abandoned. There has been no activity since November 2026, and open pull requests, including [#3](https://github.com/m94301/llama-studio/pull/3), which added the multi-GPU tensor-split tooling described below, have not been reviewed or responded to.
 
 Rather than lose a useful tool, it was forked and is now maintained at [jasonsford/llama-studio](https://github.com/jasonsford/llama-studio). The pending upstream PR work has been merged into this fork's `main`, the project is versioned and released independently starting with 0.5.0, and new features are actively being added. All credit for the original project belongs to its author. See [Provenance & License](#provenance--license) at the bottom of this page for more information.
 
 # What's new in version 0.6.0
-- **`--override-tensor`-aware VRAM budgeting.** llama.cpp can keep tensors matching `-ot`/`--override-tensor` (and `-otd` for draft models) out of GPU memory via `CPU`/`SSD` buffers. The scanner now measures those tensors' exact GGUF sizes — type geometry verified byte-exact against real model shards — and subtracts them from the GPU-side weight need:
+- **`--override-tensor`-aware VRAM budgeting.** This feature was added to support Qwen4-35B-A3B's per-layer lookup tables: its `per_layer_token_embd` n-gram embedding data (10.7 GiB in the UD-IQ4_XS quantization) is lookup, not compute, and llama.cpp can keep it in system RAM through `-ot`/`--override-tensor` `CPU`/`SSD` buffers (plus `-otd` for draft models). That frees the VRAM for KV cache, longer contexts, or keeping active MoE experts on the GPU. The scanner now measures those offloaded tensors' exact GGUF sizes (type geometry verified byte-exact against real model shards) and subtracts them from the GPU-side weight need:
   - Fit checks (load gate, GPU pickers, save check) use GPU-side weights only. Qwen4-35B-A3B's 10.7 GiB `per_layer_token_embd` lookup table no longer blocks a load that would actually run.
-  - The config modal shows an **"Off GPU"** figure with the active patterns, and warns about unmatched patterns, unreadable shards, or tensor types too new to size — unprovable tensors are conservatively never subtracted.
+  - The config modal shows an **"Off GPU"** figure with the active patterns, and warns about unmatched patterns, unreadable shards, or tensor types too new to size; unprovable tensors are conservatively never subtracted.
   - `/api/calculate-vram` takes `offloaded_gb`; the modal's VRAM preview reflects it.
+- **Chat endpoint resolution fix.** The chat page's server resolver now prefers IPv4 when `localhost` resolves to both address families. Linux resolvers often return IPv6 (`::1`) first, and llama-server and vLLM bind IPv4 by default, so chat could fail with the proxy targeting an address nothing listens on. Literal-IP and IPv6-only endpoints are unaffected, and the previously failing `test_chat_proxy.py` case now passes: the full suite is green on Linux.
 
 # What's new in version 0.5.0
 This is the first release maintained by the fork. It is independently versioned and MIT-licensed (see [Provenance & License](#provenance--license)).
