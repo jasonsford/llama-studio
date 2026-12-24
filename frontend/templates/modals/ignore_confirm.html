@@ -1,0 +1,44 @@
+<!-- frontend/templates/modals/ignore_confirm.html -->
+{% extends "base_modal.html" %}
+{% set title = "Ignore Model?" %}
+{% set title_class = "text-gray-300" %}
+
+{% block content %}
+{% if running %}
+<p class="text-sm text-gray-300 mb-6">
+    <span class="font-bold text-blue-400">{{ display_name }}</span> is currently loaded.
+    Unload it before ignoring it.
+</p>
+<div class="flex gap-3">
+    <button onclick="document.getElementById('modal').remove();"
+            class="flex-1 px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-white font-bold transition-colors">
+        Close
+    </button>
+</div>
+{% else %}
+<p class="text-sm text-gray-300 mb-3">
+    Hide <span class="font-bold text-blue-400">{{ display_name }}</span> from the model list?
+</p>
+<p class="text-xs text-gray-400 mb-3">
+    An ignored model is skipped on every scan: no card in the list, and no
+    skeleton is generated for its weights. Useful for files that belong to
+    another model but are never launched on their own (drafters, projectors).
+</p>
+<p class="text-xs text-gray-500 mb-6">
+    Nothing is deleted — the launch script and the model file stay on disk.
+    The <b>Manage</b> link above the model list brings it back.
+</p>
+<div class="flex gap-3">
+    <button onclick="document.getElementById('modal').remove();"
+            class="flex-1 px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-white font-bold transition-colors">
+        Cancel
+    </button>
+    <button hx-post="/api/ignore-model"
+            hx-vals='{"model_name": "{{ model_name }}"}'
+            hx-target="#modal-container" hx-swap="innerHTML"
+            class="flex-1 px-4 py-2 rounded bg-gray-600 hover:bg-gray-500 text-white font-bold transition-colors">
+        Ignore
+    </button>
+</div>
+{% endif %}
+{% endblock %}

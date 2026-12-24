@@ -240,7 +240,9 @@ async def gpu_panel():
 async def model_list():
     """Return model list HTML using templates."""
     models = config_manager.get_all_models()
-    logger.info(f"📋 model_list called: {len(models)} models found")
+    ignored_names = config_manager.ignored_models
+    logger.info(f"📋 model_list called: {len(models)} models found"
+                + (f", {len(ignored_names)} ignored" if ignored_names else ""))
 
     # Check if llama-server is configured
     llama_binary = config_manager.app_config.llama_server_binary
@@ -249,7 +251,7 @@ async def model_list():
                        message="⚠ Llama-server binary not configured",
                        hint="Configure path in settings to load models")
 
-    if not models:
+    if not models and not ignored_names:
         logger.warning("⚠ No models in config_manager")
         return _render("snippets/empty_state.html", message="No models found")
 
@@ -270,7 +272,7 @@ async def model_list():
         rows.append((model_name, gpu_manager.get_model_state(model_name).value, model_config,
                      port_display, vram_display, str(config_manager.get_log_path(model_name))))
     try:
-        html = _render("snippets/model_list.html", rows=rows)
+        html = _render("snippets/model_list.html", rows=rows, ignored_names=ignored_names)
     except Exception as e:
         logger.error(f"✗ Error rendering model rows: {type(e).__name__}: {e}", exc_info=True)
         return _error_fragment(f"Error: {e}", 200)
@@ -361,7 +363,9 @@ async def rescan_models():
     # Reset and activate progress state. Workers update `current` as they pick
     # up each script; the UI polls /api/rescan-progress to read it.
     config_models_dir = config_manager.project_root / "config" / "models"
-    total = sum(1 for _ in config_models_dir.glob("*.sh")) if config_models_dir.exists() else 0
+    ignored = set(config_manager.ignored_models)
+    total = (sum(1 for p in config_models_dir.glob("*.sh") if p.stem not in ignored)
+             if config_models_dir.exists() else 0)
     RESCAN_STATE.update({"active": True, "current": "", "done": 0, "total": total})
 
     def _progress(name: str) -> None:
@@ -429,6 +433,10 @@ async def _auto_load_startup_models() -> None:
             AUTO_LOAD_CURRENT_NAME = name
             announce()
             try:
+                if config_manager.is_ignored(name):
+                    logger.warning(f"   ⏭  {name}: skipped — on the ignore list")
+                    skipped += 1
+                    continue
                 try:
                     mc = config_manager.get_model_config(name)
                 except FileNotFoundError:
@@ -1435,6 +1443,93 @@ async def delete_model(model_name: str = Form(...), confirm_name: str = Form("")
         'document.getElementById("modal")?.remove();'
         'htmx.ajax("GET", "/api/model-list", {target: "#models-container", swap: "innerHTML"});'
         '</script>'
+    )
+
+
+# ============================================================================
+# API Routes - Ignored Models
+# ============================================================================
+#
+# Ignoring hides a model from the table without touching its script or weights:
+# the name goes into app.json's ignored_models, and the scanner skips it (and
+# never generates a skeleton for it). Meant for weight files that belong to
+# another model but are never launched on their own — e.g. a drafter GGUF that
+# ships beside its target. Un-ignoring restores whatever is on disk.
+
+
+@app.get("/api/ignore-confirm", response_class=HTMLResponse)
+async def ignore_confirm(model: str):
+    """Confirmation modal for hiding a model from the list."""
+    try:
+        model_config = config_manager.get_model_config(model)
+    except FileNotFoundError:
+        return _error_fragment("Model not found", 404)
+    state = gpu_manager.get_model_state(model)
+    running = state in (ModelState.RUNNING, ModelState.LOADING)
+    template = jinja_env.get_template("modals/ignore_confirm.html")
+    return HTMLResponse(template.render(
+        model_name=model,
+        display_name=model_config.display_name or model,
+        running=running,
+    ))
+
+
+@app.post("/api/ignore-model", response_class=HTMLResponse)
+async def ignore_model(model_name: str = Form(...)):
+    """Hide a model from the list. Refuses while the model is loaded, like the
+    delete flows — a hidden model with a live server would be unmanageable."""
+    logger.info(f"🙈 Ignore requested: {model_name}")
+    state = gpu_manager.get_model_state(model_name)
+    if state in (ModelState.RUNNING, ModelState.LOADING):
+        return _error_modal(
+            f"'{model_name}' is currently loaded. Unload it before ignoring it."
+        )
+    if model_name not in config_manager.get_all_models():
+        return _error_modal(f"No script found for '{model_name}'.")
+    try:
+        await config_manager.set_ignored(model_name, True)
+    except Exception as e:
+        logger.error(f"✗ Ignore failed for {model_name}: {e}", exc_info=True)
+        return _error_modal(f"Failed to ignore model: {e}")
+    # Reflect the hide in the loaded set.
+    await config_manager.load_all_models()
+    # Close the modal and refresh the table from the server.
+    return HTMLResponse(
+        '<script>'
+        'document.getElementById("modal")?.remove();'
+        'htmx.ajax("GET", "/api/model-list", {target: "#models-container", swap: "innerHTML"});'
+        '</script>'
+    )
+
+
+@app.get("/api/ignored-models-modal", response_class=HTMLResponse)
+async def ignored_models_modal():
+    """Modal listing the ignored model names, each with an un-ignore button."""
+    template = jinja_env.get_template("modals/ignored_models_modal.html")
+    return HTMLResponse(template.render(
+        ignored_names=config_manager.ignored_models,
+    ))
+
+
+@app.post("/api/unignore-model", response_class=HTMLResponse)
+async def unignore_model(model_name: str = Form(...)):
+    """Remove a name from the ignore list. Its script (if still on disk) or a
+    fresh skeleton reappears in the table on the reload below."""
+    logger.info(f"🙈 Un-ignore requested: {model_name}")
+    if not config_manager.is_ignored(model_name):
+        return _error_modal(f"'{model_name}' is not on the ignore list.")
+    try:
+        await config_manager.set_ignored(model_name, False)
+    except Exception as e:
+        logger.error(f"✗ Un-ignore failed for {model_name}: {e}", exc_info=True)
+        return _error_modal(f"Failed to un-ignore model: {e}")
+    await config_manager.load_all_models()
+    gpu_manager.sync_models_from_config()
+    # Re-render the modal in place so the list shrinks, and refresh the table.
+    template = jinja_env.get_template("modals/ignored_models_modal.html")
+    return HTMLResponse(
+        template.render(ignored_names=config_manager.ignored_models),
+        headers={"HX-Trigger": "modelsRescanned"},
     )
 
 

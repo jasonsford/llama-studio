@@ -1,0 +1,35 @@
+<!-- frontend/templates/modals/ignored_models_modal.html -->
+{% extends "base_modal.html" %}
+{% set title = "Ignored Models" %}
+{% set title_class = "text-gray-300" %}
+
+{% block content %}
+{% if ignored_names %}
+<p class="text-xs text-gray-400 mb-4">
+    These models are hidden from the list and skipped when scanning for new
+    models. Un-ignoring brings one back: its script is used if it is still on
+    disk, otherwise a fresh skeleton is generated.
+</p>
+<div class="space-y-2 mb-4">
+    {% for name in ignored_names %}
+    <div class="flex items-center justify-between gap-3 bg-gray-900 border border-gray-700 rounded px-3 py-2">
+        <span class="text-sm text-gray-200 font-mono break-all">{{ name }}</span>
+        <button hx-post="/api/unignore-model"
+                hx-vals='{"model_name": "{{ name }}"}'
+                hx-target="#modal-container" hx-swap="innerHTML"
+                class="shrink-0 px-3 py-1 rounded border border-gray-600 text-gray-300 hover:text-white hover:border-gray-400 text-xs font-bold transition-colors">
+            Un-ignore
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-sm text-gray-400 mb-4">No ignored models.</p>
+{% endif %}
+<div class="flex justify-end">
+    <button onclick="document.getElementById('modal').remove();"
+            class="px-4 py-2 rounded bg-gray-700 hover:bg-gray-600 text-white font-bold transition-colors">
+        Close
+    </button>
+</div>
+{% endblock %}

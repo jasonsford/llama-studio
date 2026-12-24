@@ -1,3 +1,16 @@
+{% if ignored_names %}
+<div class="flex items-center gap-2 mb-2 text-xs text-gray-500">
+    <span>🙈 {{ ignored_names|length }} ignored model{{ 's' if ignored_names|length != 1 else '' }}</span>
+    <button hx-get="/api/ignored-models-modal" hx-target="#modal-container" hx-swap="innerHTML"
+            class="px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-500 font-bold transition-colors"
+            title="Hidden models are skipped when scanning for new models; manage them here">
+        Manage
+    </button>
+</div>
+{% endif %}
 <div class="models-table">
 {% for model_name, status, model_config, port_display, vram_display, log_path in rows %}{% include "snippets/model_row.html" %}{% endfor %}
 </div>
+{% if not rows %}
+<div class="text-sm text-gray-500 py-4 text-center">No models to show.</div>
+{% endif %}

@@ -30,6 +30,13 @@
 
         <div class="flex gap-3 mt-3 border-t border-gray-700 pt-3 items-center">
             <button type="button"
+                    hx-get="/api/ignore-confirm?model={{ model_name }}"
+                    hx-target="#modal-container" hx-swap="innerHTML"
+                    title="Hide this model from the list (script and weights are kept)"
+                    class="px-3 py-2 rounded border border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-500 text-sm font-bold transition-colors">
+                IGNORE
+            </button>
+            <button type="button"
                     hx-get="/api/delete-script-confirm?model={{ model_name }}"
                     hx-target="#modal-container" hx-swap="innerHTML"
                     class="px-3 py-2 rounded border border-gray-700 text-gray-500 hover:text-red-400 hover:border-red-600 text-sm font-bold transition-colors">

@@ -427,6 +427,10 @@ class AppConfig(BaseModel):
     # gpu_ids are read from each model's CUDA_VISIBLE_DEVICES at load time
     # (not stored here — the script is the source of truth).
     startup_models: list = Field(default_factory=list, description="Model names to auto-load on startup")
+    # Models the user has hidden from the UI (e.g. a drafter GGUF that ships
+    # beside a model but is never launched on its own). Entries are script
+    # stems; ignored models are skipped at scan/load time and get no skeleton.
+    ignored_models: list = Field(default_factory=list, description="Model names hidden from the model list")
     auto_load_on_startup: bool = Field(default=False, description="If True, load startup_models when the app starts")
     # Leave engine processes running when Llama Studio stops (Ctrl+C, a
     # --reload code change), and re-attach to them on the next start. Big
@@ -439,15 +443,19 @@ class AppConfig(BaseModel):
             raise ValueError("WebUI port must be between 1 and 65535")
         return v
 
-    @field_validator("startup_models")
-    def startup_models_are_non_empty_strings(cls, v):
+    @field_validator("startup_models", "ignored_models")
+    def model_name_lists_are_clean(cls, v):
+        """Shared by the two model-name lists: strings only, trimmed, de-duplicated
+        (first spelling wins, order preserved)."""
         if not isinstance(v, list):
-            raise ValueError("startup_models must be a list")
+            raise ValueError("model name lists must be lists")
         out = []
         for entry in v:
             if not isinstance(entry, str) or not entry.strip():
-                raise ValueError(f"startup_models entries must be non-empty strings: {entry!r}")
-            out.append(entry.strip())
+                raise ValueError(f"model name entries must be non-empty strings: {entry!r}")
+            name = entry.strip()
+            if name not in out:
+                out.append(name)
         return out
 
 
@@ -490,6 +498,39 @@ class ConfigManager:
             logger.error(f"✗ Error saving app config: {e}")
             raise
 
+    # --- Ignored models -------------------------------------------------------
+    #
+    # A model family can ship weight files that are never launched on their own
+    # (a drafter GGUF beside its target, an auxiliary shard set). The scanner
+    # would otherwise keep offering them as model cards. Ignoring adds the
+    # script stem to app.json's ignored_models: the model is then skipped at
+    # scan/load time and gets no skeleton, while its script and weights on disk
+    # are left untouched — un-ignoring restores whatever was there.
+
+    @property
+    def ignored_models(self) -> List[str]:
+        """Names currently on the ignore list (empty before the app config loads)."""
+        if not self.app_config:
+            return []
+        return list(self.app_config.ignored_models or [])
+
+    def is_ignored(self, model_name: str) -> bool:
+        return bool(self.app_config) and model_name in (self.app_config.ignored_models or [])
+
+    async def set_ignored(self, model_name: str, ignored: bool) -> List[str]:
+        """Add or remove a name on the persisted ignore list; returns the new list."""
+        if not self.app_config:
+            raise RuntimeError("App config not loaded yet. Call load_app_config() first.")
+        current = list(self.app_config.ignored_models or [])
+        if ignored and model_name not in current:
+            current.append(model_name)
+        elif not ignored and model_name in current:
+            current.remove(model_name)
+        self.app_config.ignored_models = current
+        await self.save_app_config()
+        logger.info(f"🙈 {'Ignoring' if ignored else 'Un-ignoring'} {model_name} ({len(current)} ignored total)")
+        return current
+
     async def load_all_models(
         self,
         force_recompute_multiplier: bool = False,
@@ -520,6 +561,7 @@ class ConfigManager:
         config_models_dir.mkdir(parents=True, exist_ok=True)
 
         self.models = {}
+        ignored = set(self.app_config.ignored_models or [])
 
         # Sync pass: enable/disable scripts based on whether each script's
         # referenced model file currently exists.
@@ -544,6 +586,9 @@ class ConfigManager:
                 model_name = base_name
             else:
                 model_name = gguf_path.stem
+            if model_name in ignored:
+                logger.debug(f"   Skipping ignored model: {model_name}")
+                continue
             if model_name.startswith(self._AUX_GGUF_PREFIXES):
                 logger.debug(f"   Skipping auxiliary weights: {model_name}")
                 continue
@@ -570,6 +615,9 @@ class ConfigManager:
                 if not any(model_dir.glob("*.safetensors")):
                     continue
                 model_name = model_dir.name
+                if model_name in ignored:
+                    logger.debug(f"   Skipping ignored model: {model_name}")
+                    continue
                 try:
                     resolved_dir = model_dir.resolve()
                 except (OSError, ValueError):
@@ -610,7 +658,11 @@ class ConfigManager:
         # `on_progress(model_name)`, if provided, is called from each worker
         # thread immediately before that script is loaded — used by the UI to
         # report which model is currently being scanned.
-        script_paths = sorted(config_models_dir.glob("*.sh"))
+        all_scripts = sorted(config_models_dir.glob("*.sh"))
+        script_paths = [p for p in all_scripts if p.stem not in ignored]
+        hidden = [p.stem for p in all_scripts if p.stem in ignored]
+        if hidden:
+            logger.info(f"   🙈 Hidden by ignore list: {', '.join(hidden)}")
 
         def _load_with_progress(sp):
             try:
@@ -981,6 +1033,12 @@ class ConfigManager:
 
     def rescan_model(self, model_name: str) -> Optional[ModelConfig]:
         """Re-read a model's script (picks up hand-edits) and recompute derived fields."""
+        if self.is_ignored(model_name):
+            # The ignore list wins over any stale in-memory entry: a hidden
+            # model must never be resurrected by a rescan or a save flow.
+            self.models.pop(model_name, None)
+            logger.info(f"   Rescan skipped: {model_name} is on the ignore list")
+            return None
         try:
             script_path = self.project_root / "config" / "models" / f"{model_name}.sh"
             if not script_path.exists():
