@@ -29,7 +29,6 @@ env/
 # IDE
 .vscode/
 .idea/
-.claude/
 *.swp
 *.swo
 *~
@@ -69,4 +68,3 @@ config/models/*.sh.off
 
 # Local behavior snapshot (holds local paths)
 tests/.snapshot/
-CLAUDE.local.md
