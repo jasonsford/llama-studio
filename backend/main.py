@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from tensor_allocator import compute_tensor_split, validate_batch_parameters
 
 # Update on each release. Surfaced in the page <title> and header.
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.7.0"
 # Fork identifier, shown next to the version in the UI. If the project is ever
 # renamed, this is the one string to change; the GitHub repo name is separate.
 APP_EDITION = "jasonsford fork"
