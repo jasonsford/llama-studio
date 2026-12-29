@@ -8,6 +8,12 @@ llama-studio was originally created by [m94301](https://github.com/m94301), but 
 
 Rather than lose a useful tool, it was forked and is now maintained at [jasonsford/llama-studio](https://github.com/jasonsford/llama-studio). The pending upstream PR work has been merged into this fork's `main`, the project is versioned and released independently starting with 0.5.0, and new features are actively being added. All credit for the original project belongs to its author. See [Provenance & License](#provenance--license) at the bottom of this page for more information.
 
+# What's new in version 0.7.1
+- **Exact context-window entry replaces the slider.** The llama.cpp config modal sized the context window with a slider that snapped to step multiples, which made it hard to enter an exact value. The row is now an editable box labeled **Context Window Size**: type the exact token count you want.
+  - The box opens with the script's current `--ctx-size`, or 512 when the script sets none, and the hint beside it states the maximum size the model supports, taken from the GGUF metadata ("unknown" when the metadata does not say).
+  - A value above the model's maximum, below 512, or not a whole number raises an orange warning under the box as you type, and again when the modal opens, so a saved config that is out of range is flagged immediately. The warning never blocks saving; the one refused case is an empty box, because an empty `--ctx-size` would be written as a bare flag and break the script.
+  - The VRAM preview and the batch advisor update live as you type, so both estimates always match the value you will launch with.
+
 # What's new in version 0.7.0
 - **Ignore models that are never launched on their own.** A model download can carry weight files that exist only to be referenced by another script, or that you simply never launch. For example, Muse Glimmer 1.5 30B ships a separate Dflash quantization beside the main model. The scanner already skipped files named `mmproj*` or `mtp*`, but anything else got a model card, and deleting the generated script did not help because the next rescan regenerated it. Now every config modal has an **IGNORE** action next to DELETE:
   - The model name goes into `ignored_models` in `config/app.json`. The scanner skips ignored names when rendering the model list and when generating skeletons for discovered GGUFs and vLLM directories, so they stay gone across rescans and restarts.
