@@ -798,8 +798,10 @@ async def config_modal(model: str):
         launch_args = model_config.launch_args or {}
 
         # Context and KV quantization for the VRAM calculator (parsed args are
-        # always long-form).
-        current_ctx = launch_args.get("--ctx-size") or "4096"
+        # always long-form). 512 is the config modal's default for scripts that
+        # carry no --ctx-size; the modal validates the typed value against the
+        # model's max_context.
+        current_ctx = launch_args.get("--ctx-size") or "512"
         current_ctk = launch_args.get("--cache-type-k") or "f16"
         current_ctv = launch_args.get("--cache-type-v") or "f16"
 
@@ -948,6 +950,15 @@ async def save_llama_config(
         # short aliases (-c); canonicalize as the parser does so everything
         # downstream sees one spelling.
         launch_args = canonical_args({"--host": host, "--port": str(port), **advanced_data})
+
+        # The context box is the one core field a user can empty (the slider it
+        # replaced could not). An empty --ctx-size renders as a bare flag and
+        # breaks the script, so refuse the save the way an empty port is
+        # refused. Out-of-range values stay advisory: the modal's orange
+        # warning covers those and the server does not block them.
+        ctx_raw = launch_args.get("--ctx-size")
+        if ctx_raw is not None and str(ctx_raw).strip() == "":
+            return _error_modal("Context size is required: the context field is empty.")
 
         # Validate --tensor-split if present: must be a comma-separated list of positive numbers.
         ts_raw = launch_args.get("--tensor-split")

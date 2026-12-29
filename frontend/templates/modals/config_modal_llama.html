@@ -76,15 +76,19 @@
                         </div>
                     </div>
 
-                    <!-- Context size slider -->
-                    <div class="flex items-center gap-3 mb-4">
-                        <label class="text-xs font-bold text-gray-400 w-24">Context Size</label>
-                        <input type="range" id="ctx-slider"
-                               min="512" max="{{ max_context or 262144 }}" step="512"
-                               value="{{ current_ctx }}"
-                               oninput="updateCtx(this.value)"
-                               class="flex-1 h-2 bg-gray-700 rounded appearance-none cursor-pointer">
-                        <span id="ctx-display" class="text-sm text-white w-20 text-right font-bold">{{ current_ctx }}</span>
+                    <!-- Context size: exact numeric entry. A slider cannot dial in a precise
+                         value; the box accepts any integer and warns (in orange) when the
+                         typed value falls outside [512, the model's trained max]. -->
+                    <div class="mb-4">
+                        <div class="flex items-center gap-3">
+                            <label class="text-xs font-bold text-gray-400 w-24">Context Size</label>
+                            <input type="number" id="ctx-input"
+                                   value="{{ current_ctx }}"
+                                   oninput="updateCtx(this.value)"
+                                   class="w-36 px-2 py-1 bg-gray-900 border border-gray-700 rounded text-sm text-white text-right font-bold">
+                            <span class="text-xs text-gray-500">tokens · max for this model: {{ "{:,}".format(max_context) if max_context else 'unknown' }}</span>
+                        </div>
+                        <div id="ctx-warning" class="text-xs text-orange-400 mt-1 hidden"></div>
                     </div>
 
                     <!-- KV quantization dropdowns (K and V separate) -->
@@ -788,9 +792,9 @@ async function runBatchAdvisorCheck() {
     }
 }
 
-// Attach listeners to context slider / input
+// Context edits arrive via updateCtx() (oninput on #ctx-input), which refreshes
+// the VRAM estimate, the batch advisor, and the range warning under the box.
 document.getElementById('table-ctx-size-value')?.addEventListener('input', runBatchAdvisorCheck);
-document.getElementById('ctx-slider')?.addEventListener('input', runBatchAdvisorCheck);
 
 // ============================================================================
 // VRAM Calculator
@@ -818,7 +822,14 @@ async function updateVramEstimate() {
         return;
     }
 
-    const ctx = parseInt(document.getElementById('ctx-slider').value || 0);
+    const ctxRaw = document.getElementById('ctx-input').value.trim();
+    const ctx = parseInt(ctxRaw);
+    if (!/^\d+$/.test(ctxRaw) || ctx <= 0) {
+        document.getElementById('vram-total').textContent = '—';
+        document.getElementById('vram-weights').textContent = '—';
+        document.getElementById('vram-kv').textContent = '—';
+        return;
+    }
     const kvK = document.getElementById('kv-quant-k').value;
     const kvV = document.getElementById('kv-quant-v').value;
 
@@ -857,9 +868,39 @@ async function updateVramEstimate() {
     }
 }
 
+// Context bounds: 512 is the practical minimum; the model's trained length
+// (max_context from GGUF metadata) is the maximum. 0 means unknown, so skip
+// the upper bound rather than guess. The field stays editable at any value;
+// the orange warning tells the user when what they typed is not supported by
+// the model. Values live in the function (not window consts) so re-opening
+// the modal never redeclares a global lexical binding.
+window.validateCtxSize = function(raw) {
+    const ctxMin = 512;
+    const ctxMax = {{ max_context or 0 }};
+    const warn = document.getElementById('ctx-warning');
+    const input = document.getElementById('ctx-input');
+    const text = String(raw).trim();
+    let msg = '';
+    if (!/^\d+$/.test(text)) {
+        msg = `Context size must be a whole number of tokens (minimum ${ctxMin}).`;
+    } else {
+        const v = parseInt(text, 10);
+        if (v < ctxMin) {
+            msg = `${v.toLocaleString()} is not supported by this model: the minimum context size is ${ctxMin}.`;
+        } else if (ctxMax > 0 && v > ctxMax) {
+            msg = `${v.toLocaleString()} is not supported by this model: the maximum context size is ${ctxMax.toLocaleString()}.`;
+        }
+    }
+    warn.textContent = msg ? `⚠ ${msg}` : '';
+    warn.classList.toggle('hidden', !msg);
+    input.classList.toggle('border-orange-500', !!msg);
+    input.classList.toggle('border-gray-700', !msg);
+    return !msg;
+};
+
 window.updateCtx = function(value) {
-    document.getElementById('ctx-display').textContent = value;
     document.getElementById('table-ctx-size-value').value = value;
+    validateCtxSize(value);
     updateVramEstimate();
     runBatchAdvisorCheck();
 };
@@ -948,7 +989,8 @@ window.openConfigFileBrowser = function(pathType) {
     document.getElementById('file-browser-modal').classList.remove('hidden');
 };
 
-// Run calculation on modal load
+// Run calculation on modal load; flag an out-of-range context right away
+validateCtxSize(document.getElementById('ctx-input').value);
 updateVramEstimate();
 loadScriptPreview();
 runBatchAdvisorCheck();
@@ -1036,8 +1078,8 @@ async function applyPastedScript() {
         if (th) th.value = result.host;
     }
     if (result.ctx_size) {
-        const slider = document.getElementById('ctx-slider');
-        if (slider) { slider.value = result.ctx_size; if (typeof updateCtx === 'function') updateCtx(result.ctx_size); }
+        const ctxInput = document.getElementById('ctx-input');
+        if (ctxInput) { ctxInput.value = result.ctx_size; updateCtx(result.ctx_size); }
         const tc = document.getElementById('table-ctx-size-value');
         if (tc) tc.value = result.ctx_size;
     }
