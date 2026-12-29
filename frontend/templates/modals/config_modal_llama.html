@@ -81,12 +81,12 @@
                          typed value falls outside [512, the model's trained max]. -->
                     <div class="mb-4">
                         <div class="flex items-center gap-3">
-                            <label class="text-xs font-bold text-gray-400 w-24">Context Size</label>
+                            <label class="text-xs font-bold text-gray-400 w-36">Context Window Size</label>
                             <input type="number" id="ctx-input"
                                    value="{{ current_ctx }}"
                                    oninput="updateCtx(this.value)"
-                                   class="w-36 px-2 py-1 bg-gray-900 border border-gray-700 rounded text-sm text-white text-right font-bold">
-                            <span class="text-xs text-gray-500">tokens · max for this model: {{ "{:,}".format(max_context) if max_context else 'unknown' }}</span>
+                                   class="w-28 px-2 py-1 bg-gray-900 border border-gray-700 rounded text-sm text-white text-right font-bold">
+                            <span class="text-xs text-gray-500">tokens | Maximum size supported by this model: {{ "{:,}".format(max_context) if max_context else 'unknown' }}</span>
                         </div>
                         <div id="ctx-warning" class="text-xs text-orange-400 mt-1 hidden"></div>
                     </div>

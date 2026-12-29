@@ -53,6 +53,7 @@ def test_slider_replaced_by_numeric_box():
     assert "ctx-display" not in html
     assert 'type="number"' in html
     assert 'id="ctx-input"' in html
+    assert "Context Window Size" in html  # label wording (maintainer-specified)
     # The launch-args mirror row still carries the same value for serialization.
     assert 'id="table-ctx-size-value"' in html
     assert 'value="4096"' in html
@@ -71,6 +72,7 @@ def test_warning_element_bounds_and_wording_rendered():
     assert 'id="ctx-warning"' in html
     assert "text-orange-400" in html            # the warning color
     assert "262,144" in html                    # human-readable max in the hint
+    assert "Maximum size supported by this model:" in html  # hint wording
     assert "const ctxMax = 262144;" in html     # bound embedded for JS validation
     assert "not supported by this model" in html  # user-facing warning wording
 
