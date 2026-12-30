@@ -3,6 +3,8 @@ Llama Studio is a Web UI for managing llama-server and vLLM inference sessions.
 
 It launches models onto llama-server (and vLLM) sessions across multiple GPUs and saves each model configuration as a portable, executable shell script.
 
+![Llama Studio dashboard showing GPU status, model cards, and startup options](docs/images/Dashboard_Screenshot.png)
+
 # Why this fork exists
 llama-studio was originally created by [m94301](https://github.com/m94301), but the upstream project appears to be abandoned. There has been no activity since November 2026, and open pull requests, including [#3](https://github.com/m94301/llama-studio/pull/3), which added the multi-GPU tensor-split tooling described below, have not been reviewed or responded to.
 
@@ -56,6 +58,20 @@ pip install -r requirements.txt
 ```bash
 ./start.sh
 ```
+
+## Screenshots
+
+### Main dashboard
+
+Multi-GPU monitoring with model cards, ports, and estimated VRAM needs.
+
+![Llama Studio dashboard showing GPU status, model cards, and startup options](docs/images/Dashboard_Screenshot.png)
+
+### Model configuration modal
+
+Multi-GPU tensor-split allocation, batch advisor, exact context-window entry, off-GPU tensor budgeting, and live VRAM preview.
+
+![Edit Model Configuration modal showing tensor-split GPU selection, context window entry, and VRAM preview](docs/images/Model_Config_Modal.png)
 
 # Requirements
 - fastapi==0.115.5
