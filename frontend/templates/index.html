@@ -4,11 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Llama Studio {{ app_version }} · {{ app_edition }}</title>
+    <!-- Color-scheme bootstrap: applies the saved theme (localStorage) before
+         first paint so the page never flashes in the wrong scheme. The header
+         select and setTheme() keep it in sync afterwards. -->
+    <script>
+        (function () {
+            var saved = localStorage.getItem('llama-studio-theme');
+            if (saved === 'light' || saved === 'dark') {
+                document.documentElement.setAttribute('data-theme', saved);
+            }
+        })();
+    </script>
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/theme.css">
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--ls-bg-page);
         }
 
         .loading-pulse {
@@ -67,9 +80,9 @@
             font-size: 0.85rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: #9ca3af;
-            border-bottom: 2px solid #374151;
-            background: #1f2937;
+            color: var(--ls-text-muted);
+            border-bottom: 2px solid var(--ls-border);
+            background: var(--ls-bg-surface);
             border-radius: 4px 4px 0 0;
         }
 
@@ -79,9 +92,9 @@
             gap: 1rem;
             padding: 0.75rem 1rem;
             align-items: center;
-            border: 1px solid #374151;
+            border: 1px solid var(--ls-border);
             border-top: none;
-            background: #1a1a2e;
+            background: var(--ls-bg-row);
         }
 
         .model-row:last-child {
@@ -89,7 +102,7 @@
         }
 
         .model-row:hover {
-            background: #22223a;
+            background: var(--ls-bg-row-hover);
         }
 
         .column {
@@ -102,7 +115,7 @@
         .column-name {
             white-space: normal;
             font-weight: 600;
-            color: #e5e7eb;
+            color: var(--ls-text-secondary);
         }
 
         .column-name .model-display-name {
@@ -175,19 +188,19 @@
         /* Icon Buttons */
         .btn-icon {
             background: none;
-            border: 1px solid #374151;
+            border: 1px solid var(--ls-border);
             font-size: 1.1rem;
             cursor: pointer;
             padding: 0.35rem 0.5rem;
             border-radius: 4px;
             transition: all 0.2s;
-            color: #9ca3af;
+            color: var(--ls-text-muted);
         }
 
         .btn-icon:hover {
-            background: #374151;
-            color: #e5e7eb;
-            border-color: #4b5563;
+            background: var(--ls-bg-hover);
+            color: var(--ls-text-secondary);
+            border-color: var(--ls-border-strong);
         }
 
         /* Chat button only while the model is running. data-status is kept
@@ -207,8 +220,8 @@
         }
 
         .status-idle {
-            background: #374151;
-            color: #9ca3af;
+            background: var(--ls-bg-control);
+            color: var(--ls-text-muted);
         }
 
         .status-loading {
@@ -228,8 +241,8 @@
         }
 
         .status-unknown {
-            background: #4b5563;
-            color: #9ca3af;
+            background: var(--ls-bg-control-hover);
+            color: var(--ls-text-muted);
         }
 
         @keyframes pulse {
@@ -239,9 +252,9 @@
 
         /* Config badge for unconfigured models */
         .btn-config-disabled {
-            background: #1f2937;
-            border: 1px solid #374151;
-            color: #4b5563;
+            background: var(--ls-bg-surface);
+            border: 1px solid var(--ls-border);
+            color: var(--ls-text-faintest);
             font-size: 0.75rem;
             padding: 0.25rem 0.5rem;
             border-radius: 4px;
@@ -252,7 +265,7 @@
         .gpu-table {
             display: flex;
             flex-direction: column;
-            border: 1px solid #374151;
+            border: 1px solid var(--ls-border);
             border-radius: 4px;
             overflow: hidden;
         }
@@ -263,24 +276,24 @@
             gap: 1rem;
             padding: 0.75rem 1rem;
             align-items: center;
-            border-top: 1px solid #374151;
-            background: #111827;
+            border-top: 1px solid var(--ls-border);
+            background: var(--ls-bg-inset);
             transition: background 0.2s;
             width: 100%;
         }
 
         .gpu-row:hover {
-            background: #1f2937;
+            background: var(--ls-bg-surface-hover);
         }
 
         .column-name {
             font-weight: 600;
-            color: #e5e7eb;
+            color: var(--ls-text-secondary);
         }
 
         .column-power-temp {
             font-size: 0.9rem;
-            color: #d1d5db;
+            color: var(--ls-text-tertiary);
             display: flex;
             align-items: center;
             gap: 0.25rem;
@@ -310,7 +323,7 @@
                 flex-direction: column;
                 gap: 0.4rem;
                 padding: 0.75rem;
-                border: 1px solid #374151;
+                border: 1px solid var(--ls-border);
                 border-radius: 8px;
             }
 
@@ -341,7 +354,7 @@
             .column-port {
                 order: 3;
                 font-size: 0.78rem;
-                color: #9ca3af;
+                color: var(--ls-text-muted);
                 padding: 0;
             }
 
@@ -368,13 +381,13 @@
                 width: 100%;
                 padding: 0.5rem;
                 font-size: 1rem;
-                background: #374151;
-                color: #d1d5db;
+                background: var(--ls-bg-control);
+                color: var(--ls-text-tertiary);
             }
 
             .column-actions .btn-icon:hover {
-                background: #4b5563;
-                color: #e5e7eb;
+                background: var(--ls-bg-control-hover);
+                color: var(--ls-text-secondary);
             }
 
             /* Convert GPU rows to stacked cards */
@@ -387,7 +400,7 @@
                 flex-direction: column;
                 gap: 0.4rem;
                 padding: 0.75rem;
-                border: 1px solid #374151;
+                border: 1px solid var(--ls-border);
                 border-radius: 8px;
             }
 
@@ -400,7 +413,7 @@
             .gpu-row .column-power-temp {
                 order: 3;
                 font-size: 0.8rem;
-                color: #9ca3af;
+                color: var(--ls-text-muted);
             }
 
             .gpu-row .column-memory {
@@ -433,7 +446,7 @@
 
     </style>
 </head>
-<body class="bg-gray-900 text-white min-h-screen">
+<body class="text-white min-h-screen">
     <!-- Header -->
     <!-- Auto-load progress banner: empty unless startup auto-load is running.
          Polls only while loading (the endpoint answers 286 to stop); auto_load
@@ -478,6 +491,18 @@
                         <span>Keep servers alive on shutdown</span>
                     </label>
                 </div>
+
+                <!-- Color scheme: a per-browser preference (localStorage), so
+                     no Settings trip and no server round-trip. -->
+                <select id="theme-select"
+                        onchange="setTheme(this.value)"
+                        title="Color scheme"
+                        aria-label="Color scheme"
+                        class="bg-gray-800 border border-gray-600 rounded px-2 py-1.5 text-sm text-gray-200 cursor-pointer focus:outline-none focus:border-gray-400">
+                    <option value="default">🎨 Default</option>
+                    <option value="light">☀️ Light</option>
+                    <option value="dark">🌙 Dark</option>
+                </select>
 
                 <button type="button"
                         onclick="openSettingsModal()"
@@ -599,6 +624,29 @@
                 alert('Could not save keep-alive setting: ' + e);
             }
         }
+
+        // Color scheme toggle (Default / Light / Dark). The choice is stored
+        // per browser in localStorage; the head bootstrap script applies it
+        // before first paint, so this only keeps the data-theme attribute and
+        // the select in sync. "default" removes the attribute: the base
+        // palette in theme.css is the original scheme.
+        const THEME_STORAGE_KEY = 'llama-studio-theme';
+        function setTheme(name) {
+            if (name === 'light' || name === 'dark') {
+                document.documentElement.setAttribute('data-theme', name);
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                name = 'default';
+            }
+            localStorage.setItem(THEME_STORAGE_KEY, name);
+            const select = document.getElementById('theme-select');
+            if (select && select.value !== name) select.value = name;
+        }
+        function initThemeSelect() {
+            const select = document.getElementById('theme-select');
+            if (select) select.value = document.documentElement.getAttribute('data-theme') || 'default';
+        }
+        initThemeSelect();
 
         // Close modal when pressing Escape
         document.addEventListener('keydown', function(e) {

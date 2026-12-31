@@ -1,0 +1,427 @@
+/* ============================================================================
+   llama-studio color schemes: Default / Light / Dark.
+
+   The dashboard's <html> element carries data-theme="light" or "dark";
+   absent (or "default") the :root palette applies, which reproduces the
+   original hardcoded scheme exactly. The Default palette must never drift
+   from the values the templates historically hardcoded.
+
+   How it works:
+     * The custom styles in index.html reference the --ls-* variables below
+       instead of hex colors, and the rules further down re-point the
+       Tailwind utilities the templates actually use (the app loads Tailwind
+       from the CDN, so utilities are generated at runtime and cannot be
+       reconfigured per theme).
+     * Chromatic action colors (green LOAD, red UNLOAD/CANCEL, blue primary
+       buttons, amber/orange warnings, status accents) are identical in all
+       three themes; only the gray scale, the text ramp, and the tinted
+       alert surfaces change.
+
+   Conventions that must be preserved:
+     * In the light section, the "chromatic backgrounds keep white text"
+       rules come AFTER the .text-white / .hover:text-white rules. Same
+       specificity, so source order decides: buttons on colored backgrounds
+       (some carry text-white explicitly, others inherit the body color
+       through Tailwind's preflight) must stay white-on-color.
+     * Tailwind generates escaped selectors for slash-opacity syntax
+       (e.g. .bg-gray-900\/80); they are overridden here verbatim.
+     * Every theme block redefines every --ls-* variable (tests pin this).
+   ========================================================================== */
+
+:root {
+    color-scheme: dark;
+
+    /* Surfaces */
+    --ls-bg-page: #111827;           /* body, behind everything              */
+    --ls-bg-surface: #1f2937;        /* header, modal panels, table header   */
+    --ls-bg-surface-hover: #1f2937;  /* gpu row hover                        */
+    --ls-bg-inset: #111827;          /* inputs, textareas, log viewers       */
+    --ls-bg-row: #1a1a2e;            /* model rows                           */
+    --ls-bg-row-hover: #22223a;      /* model row hover                      */
+    --ls-bg-hover: #374151;          /* icon-button hover                    */
+    --ls-bg-control: #374151;        /* neutral buttons, chips (gray-700)    */
+    --ls-bg-control-hover: #4b5563;  /* disabled controls, hovers (gray-600) */
+
+    /* Borders */
+    --ls-border: #374151;
+    --ls-border-strong: #4b5563;
+    --ls-border-subtle: #1f2937;
+
+    /* Text ramp */
+    --ls-text-primary: #ffffff;
+    --ls-text-secondary: #e5e7eb;
+    --ls-text-tertiary: #d1d5db;
+    --ls-text-muted: #9ca3af;
+    --ls-text-faint: #6b7280;
+    --ls-text-faintest: #4b5563;
+}
+
+html[data-theme="light"] {
+    color-scheme: light;
+
+    --ls-bg-page: #f3f4f6;
+    --ls-bg-surface: #ffffff;
+    --ls-bg-surface-hover: #f3f4f6;
+    --ls-bg-inset: #f9fafb;
+    --ls-bg-row: #ffffff;
+    --ls-bg-row-hover: #f3f4f6;
+    --ls-bg-hover: #e5e7eb;
+    --ls-bg-control: #e5e7eb;
+    --ls-bg-control-hover: #d1d5db;
+
+    --ls-border: #d1d5db;
+    --ls-border-strong: #9ca3af;
+    --ls-border-subtle: #e5e7eb;
+
+    --ls-text-primary: #111827;
+    --ls-text-secondary: #1f2937;
+    --ls-text-tertiary: #374151;
+    --ls-text-muted: #4b5563;
+    --ls-text-faint: #6b7280;
+    --ls-text-faintest: #9ca3af;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --ls-bg-page: #0a0e17;
+    --ls-bg-surface: #121826;
+    --ls-bg-surface-hover: #1a2130;
+    --ls-bg-inset: #0b0f1a;
+    --ls-bg-row: #10141f;
+    --ls-bg-row-hover: #171c2b;
+    --ls-bg-hover: #1d2534;
+    --ls-bg-control: #1d2534;
+    --ls-bg-control-hover: #293247;
+
+    --ls-border: #2a3346;
+    --ls-border-strong: #3a4560;
+    --ls-border-subtle: #161d2c;
+
+    --ls-text-primary: #ffffff;
+    --ls-text-secondary: #e5e7eb;
+    --ls-text-tertiary: #d1d5db;
+    --ls-text-muted: #a8b1c3;
+    --ls-text-faint: #7e8899;
+    --ls-text-faintest: #606b7e;
+}
+
+/* ============================================================================
+   Light theme: Tailwind utility overrides
+   ========================================================================== */
+
+/* Gray surfaces */
+html[data-theme="light"] .bg-gray-900,
+html[data-theme="light"] .bg-gray-900\/60,
+html[data-theme="light"] .bg-gray-950 {
+    background-color: var(--ls-bg-inset);
+}
+
+html[data-theme="light"] .bg-gray-900\/80 {
+    background-color: #ffffff;
+}
+
+html[data-theme="light"] .bg-gray-800 {
+    background-color: var(--ls-bg-surface);
+}
+
+html[data-theme="light"] .bg-gray-700 {
+    background-color: var(--ls-bg-control);
+}
+
+html[data-theme="light"] .bg-gray-600 {
+    background-color: var(--ls-bg-control-hover);
+}
+
+html[data-theme="light"] .hover\:bg-gray-500:hover {
+    background-color: #9ca3af;
+}
+
+html[data-theme="light"] .hover\:bg-gray-600:hover {
+    background-color: var(--ls-bg-control-hover);
+}
+
+html[data-theme="light"] .hover\:bg-gray-700:hover {
+    background-color: var(--ls-bg-control);
+}
+
+html[data-theme="light"] .hover\:bg-gray-800:hover {
+    background-color: var(--ls-bg-surface);
+}
+
+/* Borders */
+html[data-theme="light"] .border-gray-700,
+html[data-theme="light"] .border-gray-700\/80 {
+    border-color: var(--ls-border);
+}
+
+html[data-theme="light"] .border-gray-600 {
+    border-color: var(--ls-border-strong);
+}
+
+html[data-theme="light"] .border-gray-800 {
+    border-color: var(--ls-border-subtle);
+}
+
+html[data-theme="light"] .hover\:border-gray-500:hover,
+html[data-theme="light"] .hover\:border-gray-400:hover,
+html[data-theme="light"] .focus\:border-gray-400:focus {
+    border-color: #6b7280;
+}
+
+/* Gray text ramp (inverted: darker grays read on light surfaces) */
+html[data-theme="light"] .text-white {
+    color: var(--ls-text-primary);
+}
+
+html[data-theme="light"] .hover\:text-white:hover {
+    color: var(--ls-text-primary);
+}
+
+html[data-theme="light"] .text-gray-200 {
+    color: var(--ls-text-secondary);
+}
+
+html[data-theme="light"] .text-gray-300 {
+    color: var(--ls-text-tertiary);
+}
+
+html[data-theme="light"] .text-gray-400 {
+    color: var(--ls-text-muted);
+}
+
+html[data-theme="light"] .text-gray-600 {
+    color: var(--ls-text-faintest);
+}
+
+html[data-theme="light"] .hover\:text-gray-200:hover {
+    color: var(--ls-text-secondary);
+}
+
+html[data-theme="light"] .hover\:text-gray-300:hover {
+    color: var(--ls-text-tertiary);
+}
+
+/* Chromatic text: darkened variants for light surfaces. (text-gray-500 and
+   text-indigo-600 are already readable on white and stay as generated.) */
+html[data-theme="light"] .text-red-400,
+html[data-theme="light"] .text-red-500,
+html[data-theme="light"] .hover\:text-red-400:hover {
+    color: #dc2626;
+}
+
+html[data-theme="light"] .text-green-400 {
+    color: #16a34a;
+}
+
+html[data-theme="light"] .text-emerald-400 {
+    color: #059669;
+}
+
+html[data-theme="light"] .text-blue-300 {
+    color: #1d4ed8;
+}
+
+html[data-theme="light"] .text-blue-400 {
+    color: #2563eb;
+}
+
+html[data-theme="light"] .text-yellow-300 {
+    color: #a16207;
+}
+
+html[data-theme="light"] .text-yellow-400 {
+    color: #ca8a0a;
+}
+
+html[data-theme="light"] .text-amber-300 {
+    color: #b45309;
+}
+
+html[data-theme="light"] .text-amber-400 {
+    color: #d97706;
+}
+
+html[data-theme="light"] .text-orange-400 {
+    color: #ea580c;
+}
+
+html[data-theme="light"] .text-purple-300 {
+    color: #7e22ce;
+}
+
+html[data-theme="light"] .text-teal-300 {
+    color: #0f766e;
+}
+
+html[data-theme="light"] .text-rose-400 {
+    color: #e11d48;
+}
+
+html[data-theme="light"] .text-indigo-300 {
+    color: #4338ca;
+}
+
+/* Tinted alert surfaces: -900 tints become -50 tints, their -100/-200 text
+   becomes dark-hue text. Borders on chromatic hues stay as generated
+   (readable on both light tints and white panels). */
+html[data-theme="light"] .bg-red-900 {
+    background-color: #fef2f2;
+}
+
+html[data-theme="light"] .text-red-100,
+html[data-theme="light"] .text-red-200 {
+    color: #991b1b;
+}
+
+html[data-theme="light"] .bg-green-900 {
+    background-color: #f0fdf4;
+}
+
+html[data-theme="light"] .text-green-200 {
+    color: #166534;
+}
+
+html[data-theme="light"] .bg-blue-900 {
+    background-color: #eff6ff;
+}
+
+html[data-theme="light"] .text-blue-200 {
+    color: #1e40af;
+}
+
+html[data-theme="light"] .bg-yellow-900 {
+    background-color: #fefce8;
+}
+
+html[data-theme="light"] .text-yellow-200 {
+    color: #854d0e;
+}
+
+html[data-theme="light"] .bg-teal-900,
+html[data-theme="light"] .bg-teal-900\/40 {
+    background-color: #f0fdfa;
+}
+
+html[data-theme="light"] .bg-purple-900 {
+    background-color: #faf5ff;
+}
+
+html[data-theme="light"] .bg-amber-950\/60 {
+    background-color: #fffbeb;
+}
+
+html[data-theme="light"] .border-indigo-700\/60 {
+    border-color: #a5b4fc;
+}
+
+/* Chromatic backgrounds keep white text in every theme. Must stay AFTER the
+   .text-white rules above (see file header). Gray controls are NOT in this
+   list: their text follows the ramp and reads dark-on-light. */
+html[data-theme="light"] .bg-green-500,
+html[data-theme="light"] .bg-green-600,
+html[data-theme="light"] .bg-green-700,
+html[data-theme="light"] .bg-red-500,
+html[data-theme="light"] .bg-red-600,
+html[data-theme="light"] .bg-red-700,
+html[data-theme="light"] .bg-red-800,
+html[data-theme="light"] .bg-blue-500,
+html[data-theme="light"] .bg-blue-600,
+html[data-theme="light"] .bg-blue-700,
+html[data-theme="light"] .bg-yellow-500,
+html[data-theme="light"] .bg-yellow-600,
+html[data-theme="light"] .bg-purple-500,
+html[data-theme="light"] .bg-purple-600,
+html[data-theme="light"] .bg-purple-700,
+html[data-theme="light"] .bg-indigo-500,
+html[data-theme="light"] .bg-indigo-600,
+html[data-theme="light"] .bg-amber-500,
+html[data-theme="light"] .bg-amber-600,
+html[data-theme="light"] .hover\:bg-green-500:hover,
+html[data-theme="light"] .hover\:bg-green-600:hover,
+html[data-theme="light"] .hover\:bg-red-500:hover,
+html[data-theme="light"] .hover\:bg-red-600:hover,
+html[data-theme="light"] .hover\:bg-red-700:hover,
+html[data-theme="light"] .hover\:bg-blue-500:hover,
+html[data-theme="light"] .hover\:bg-blue-600:hover,
+html[data-theme="light"] .hover\:bg-yellow-500:hover,
+html[data-theme="light"] .hover\:bg-purple-500:hover,
+html[data-theme="light"] .hover\:bg-purple-600:hover,
+html[data-theme="light"] .hover\:bg-indigo-500:hover,
+html[data-theme="light"] .hover\:bg-amber-500:hover {
+    color: #ffffff;
+}
+
+/* ============================================================================
+   Dark theme: Tailwind utility overrides.
+
+   Only surfaces, borders, and the faint end of the text ramp move; the
+   chromatic colors, tinted surfaces, and text-white/gray-200/300 already
+   read well on darker backgrounds and stay as generated.
+   ========================================================================== */
+
+html[data-theme="dark"] .bg-gray-900,
+html[data-theme="dark"] .bg-gray-900\/60,
+html[data-theme="dark"] .bg-gray-900\/80,
+html[data-theme="dark"] .bg-gray-950 {
+    background-color: var(--ls-bg-inset);
+}
+
+html[data-theme="dark"] .bg-gray-800 {
+    background-color: var(--ls-bg-surface);
+}
+
+html[data-theme="dark"] .bg-gray-700 {
+    background-color: var(--ls-bg-control);
+}
+
+html[data-theme="dark"] .bg-gray-600 {
+    background-color: var(--ls-bg-control-hover);
+}
+
+html[data-theme="dark"] .hover\:bg-gray-500:hover {
+    background-color: #333e54;
+}
+
+html[data-theme="dark"] .hover\:bg-gray-600:hover {
+    background-color: var(--ls-bg-control-hover);
+}
+
+html[data-theme="dark"] .hover\:bg-gray-700:hover {
+    background-color: var(--ls-bg-control);
+}
+
+html[data-theme="dark"] .hover\:bg-gray-800:hover {
+    background-color: var(--ls-bg-surface);
+}
+
+html[data-theme="dark"] .border-gray-700,
+html[data-theme="dark"] .border-gray-700\/80 {
+    border-color: var(--ls-border);
+}
+
+html[data-theme="dark"] .border-gray-600 {
+    border-color: var(--ls-border-strong);
+}
+
+html[data-theme="dark"] .border-gray-800 {
+    border-color: var(--ls-border-subtle);
+}
+
+html[data-theme="dark"] .hover\:border-gray-500:hover,
+html[data-theme="dark"] .hover\:border-gray-400:hover,
+html[data-theme="dark"] .focus\:border-gray-400:focus {
+    border-color: #47536e;
+}
+
+html[data-theme="dark"] .text-gray-400 {
+    color: var(--ls-text-muted);
+}
+
+html[data-theme="dark"] .text-gray-500 {
+    color: var(--ls-text-faint);
+}
+
+html[data-theme="dark"] .text-gray-600 {
+    color: var(--ls-text-faintest);
+}
