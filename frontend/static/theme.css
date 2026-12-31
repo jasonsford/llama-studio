@@ -54,6 +54,15 @@
     --ls-text-muted: #9ca3af;
     --ls-text-faint: #6b7280;
     --ls-text-faintest: #4b5563;
+
+    /* Chat page: its own page tint (the original #0f0f1a, which differs
+       slightly from the dashboard page) plus the markdown code-chip,
+       code-block, and link colors. */
+    --ls-bg-chat: #0f0f1a;
+    --ls-chip-bg: #1f2937;
+    --ls-code-block-bg: #0d1117;
+    --ls-code-block-border: #30363d;
+    --ls-link: #60a5fa;
 }
 
 html[data-theme="light"] {
@@ -79,6 +88,12 @@ html[data-theme="light"] {
     --ls-text-muted: #4b5563;
     --ls-text-faint: #6b7280;
     --ls-text-faintest: #9ca3af;
+
+    --ls-bg-chat: #f3f4f6;
+    --ls-chip-bg: #e5e7eb;
+    --ls-code-block-bg: #f6f8fa;
+    --ls-code-block-border: #d1d5db;
+    --ls-link: #2563eb;
 }
 
 html[data-theme="dark"] {
@@ -104,6 +119,12 @@ html[data-theme="dark"] {
     --ls-text-muted: #a8b1c3;
     --ls-text-faint: #7e8899;
     --ls-text-faintest: #606b7e;
+
+    --ls-bg-chat: #0a0e17;
+    --ls-chip-bg: #1a2231;
+    --ls-code-block-bg: #0d1117;
+    --ls-code-block-border: #2a3346;
+    --ls-link: #60a5fa;
 }
 
 /* ============================================================================
@@ -194,6 +215,16 @@ html[data-theme="light"] .text-gray-600 {
     color: var(--ls-text-faintest);
 }
 
+/* Chat page: the top of the body text ramp (gray-100) and the stats
+   separator (gray-700), which only that page uses. */
+html[data-theme="light"] .text-gray-100 {
+    color: var(--ls-text-primary);
+}
+
+html[data-theme="light"] .text-gray-700 {
+    color: #d1d5db;
+}
+
 html[data-theme="light"] .hover\:text-gray-200:hover {
     color: var(--ls-text-secondary);
 }
@@ -282,7 +313,8 @@ html[data-theme="light"] .text-green-200 {
     color: #166534;
 }
 
-html[data-theme="light"] .bg-blue-900 {
+html[data-theme="light"] .bg-blue-900,
+html[data-theme="light"] .bg-blue-900\/40 {
     background-color: #eff6ff;
 }
 

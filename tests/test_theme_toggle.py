@@ -21,6 +21,13 @@ These tests pin the pieces the browser behavior depends on:
 * in the light section the chromatic-background rules that force white text
   come after the .text-white rule (same specificity, so order decides) or
   buttons on colored backgrounds would go dark-on-color.
+
+The chat page loads the same stylesheet and head bootstrap (with its own copy
+of the selector) and themes its markdown surfaces the same way; its original
+hardcoded palette (page tint #0f0f1a, GitHub-dark code blocks, link blue)
+lives on in the chat-specific variables, so the default scheme stays
+identical there too. The highlight.js stylesheet follows the scheme: code
+blocks only exist after a reply renders, so the swap never flashes.
 """
 
 import re
@@ -34,6 +41,7 @@ from templates import jinja_env  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 CSS = (ROOT / "frontend" / "static" / "theme.css").read_text(encoding="utf-8")
 INDEX = (ROOT / "frontend" / "templates" / "index.html").read_text(encoding="utf-8")
+CHAT = (ROOT / "frontend" / "templates" / "chat.html").read_text(encoding="utf-8")
 
 INDEX_CTX = dict(
     config_incomplete=False,
@@ -45,9 +53,15 @@ INDEX_CTX = dict(
     keep_sessions_on_shutdown=False,
 )
 
+CHAT_CTX = dict(endpoint="", studio_title=None, app_version="0.0.0-test")
+
 
 def _index():
     return jinja_env.get_template("index.html").render(**INDEX_CTX)
+
+
+def _chat():
+    return jinja_env.get_template("chat.html").render(**CHAT_CTX)
 
 
 def _theme_block(selector):
@@ -138,6 +152,51 @@ def test_custom_styles_use_variables_and_body_background_moved_to_css():
     body_tag = re.search(r"<body[^>]*>", INDEX).group(0)
     assert "bg-gray-900" not in body_tag  # page bg now comes from the variable
     assert "min-h-screen" in body_tag
+
+
+def test_chat_page_loads_the_theme_system():
+    html = _chat()
+    head = html[: html.index("<body")]
+    assert "/static/theme.css" in head
+    assert "localStorage.getItem('llama-studio-theme')" in head
+    # The highlight.js stylesheet carries an id so setTheme() can swap it.
+    assert 'id="hljs-theme"' in head
+
+
+def test_chat_page_has_the_scheme_selector():
+    html = _chat()
+    header = html[html.index("<header"): html.index("</header>")]
+    assert 'id="theme-select"' in header
+    assert 'onchange="setTheme(this.value)"' in header
+    for value in ("default", "light", "dark"):
+        assert f'<option value="{value}">' in header
+
+
+def test_chat_theme_functions_defined_and_code_theme_follows_scheme():
+    assert "function setTheme(" in CHAT
+    assert "function applyCodeTheme(" in CHAT
+    assert "styles/github.min.css" in CHAT       # light highlighting theme
+    assert "styles/github-dark.min.css" in CHAT  # default and dark
+
+
+def test_chat_custom_styles_use_variables():
+    # The chat's original hardcoded palette lives in theme.css now, so the
+    # default scheme stays identical while light/dark can move it.
+    for hex_value in ("#0f0f1a", "#1f2937", "#0d1117", "#30363d", "#60a5fa",
+                      "#4b5563", "#9ca3af", "#374151", "#e5e7eb", "#111827", "#d1d5db"):
+        assert hex_value not in CHAT, f"{hex_value} still hardcoded in chat.html"
+    assert "background: var(--ls-bg-chat);" in CHAT
+    assert "var(--ls-code-block-bg)" in CHAT
+    assert "var(--ls-link)" in CHAT
+
+
+def test_chat_palette_defaults_match_the_original():
+    root = _theme_vars(":root")
+    assert root["--ls-bg-chat"] == "#0f0f1a"          # original body tint
+    assert root["--ls-chip-bg"] == "#1f2937"          # inline code / table headers
+    assert root["--ls-code-block-bg"] == "#0d1117"    # GitHub-dark code blocks
+    assert root["--ls-code-block-border"] == "#30363d"
+    assert root["--ls-link"] == "#60a5fa"
 
 
 def test_chromatic_text_rules_follow_the_text_white_rule():
