@@ -10,6 +10,15 @@ llama-studio was originally created by [m94301](https://github.com/m94301), but 
 
 Rather than lose a useful tool, it was forked and is now maintained at [jasonsford/llama-studio](https://github.com/jasonsford/llama-studio). The pending upstream PR work has been merged into this fork's `main`, the project is versioned and released independently starting with 0.5.0, and new features are actively being added. All credit for the original project belongs to its author. See [Provenance & License](#provenance--license) at the bottom of this page for more information.
 
+# What's new in version 0.7.2
+- **Dashboard color-scheme toggle.** The header now carries a scheme selector beside the Settings button, so the look of the dashboard can be changed without going into Settings. Three options: **Default** (the current scheme, unchanged), **Light**, and **Dark** (darker than Default).
+  - The choice is stored per browser (localStorage) and applied before the first paint, so a reload never flashes the wrong scheme. Nothing is stored on the server and no restart is involved.
+  - The scheme covers the whole dashboard: the model and GPU panels, every modal (config, GPU pickers, confirmations, file browser), the log viewers, and the content that refreshes live over the WebSocket.
+  - The chat page carries its own copy of the selector in its header and follows the same schemes; its code blocks switch to a light syntax-highlighting theme in Light mode.
+  - Action colors stay constant across schemes: green LOAD, red UNLOAD and CANCEL, blue primary buttons, amber and orange warnings, and the status badges. Only backgrounds, borders, text grays, and tinted alert surfaces change, so a running model still reads green at a glance.
+
+![Color-scheme selector in the dashboard header](docs/images/Theme_Toggle_Screenshot.png)
+
 # What's new in version 0.7.1
 - **Exact context-window entry replaces the slider.** The llama.cpp config modal sized the context window with a slider that snapped to step multiples, which made it hard to enter an exact value. The row is now an editable box labeled **Context Window Size**: type the exact token count you want.
   - The box opens with the script's current `--ctx-size`, or 512 when the script sets none, and the hint beside it states the maximum size the model supports, taken from the GGUF metadata ("unknown" when the metadata does not say).
